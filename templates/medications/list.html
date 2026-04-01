@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}My Medications - CareOn{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+        <h2 style="color: var(--primary)"><i class="fas fa-pills"></i> My Daily Medications</h2>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Dosage</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for med in medications %}
+                <tr>
+                    <td><strong>{{ med.name }}</strong></td>
+                    <td>{{ med.dosage }}</td>
+                    <td>{{ med.scheduled_time|time:"H:i" }}</td>
+                    <td>
+                        <span class="status-badge {% if med.status == 'taken' %}badge-success{% else %}badge-warning{% endif %}">
+                            {{ med.status|title }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if med.status == 'pending' %}
+                        <button class="btn btn-primary mark-taken-btn" data-med-id="{{ med.id }}"><i class="fas fa-check"></i> Mark as Taken</button>
+                        {% else %}
+                        <span style="color:#4caf50;"><i class="fas fa-check-circle"></i> Completed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 40px; color: #777;">No medications scheduled for today.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.mark-taken-btn').forEach(btn => {
+        btn.onclick = function() {
+            const medId = this.dataset.medId;
+            fetch('/api/medications/mark-taken/' + medId + '/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                }
+            }).then(res => {
+                if(res.ok) {
+                    location.reload();
+                }
+            });
+        };
+    });
+</script>
+{% endblock %}

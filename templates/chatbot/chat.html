@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}CareOn Chat - AI Companion{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        height: calc(100vh - 200px);
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border-radius: 25px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        overflow: hidden;
+    }
+
+    .chat-header {
+        padding: 20px 30px;
+        background: var(--primary);
+        color: white;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .chat-header img {
+        width: 45px;
+        height: 45px;
+        border-radius: 50%;
+        background: white;
+    }
+
+    .chat-messages {
+        flex: 1;
+        padding: 30px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        background: #f9fbfd;
+    }
+
+    .message {
+        max-width: 70%;
+        padding: 15px 20px;
+        border-radius: 20px;
+        font-size: 1rem;
+        line-height: 1.5;
+        position: relative;
+    }
+
+    .message-user {
+        align-self: flex-end;
+        background: var(--primary);
+        color: white;
+        border-bottom-right-radius: 5px;
+    }
+
+    .message-bot {
+        align-self: flex-start;
+        background: white;
+        color: var(--text);
+        border-bottom-left-radius: 5px;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+
+    .chat-input-area {
+        padding: 20px 30px;
+        background: white;
+        border-top: 1px solid #eee;
+        display: flex;
+        gap: 15px;
+    }
+
+    .chat-input-area input {
+        flex: 1;
+        padding: 15px 20px;
+        border: 2px solid #eee;
+        border-radius: 15px;
+        font-size: 1rem;
+        outline: none;
+        transition: 0.3s;
+    }
+
+    .chat-input-area input:focus {
+        border-color: var(--primary);
+    }
+
+    .btn-send {
+        background: var(--secondary);
+        color: var(--primary);
+        width: 50px;
+        height: 50px;
+        border-radius: 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <div class="chat-header">
+        <img src="https://api.dicebear.com/7.x/bottts/svg?seed=CareOn" alt="Bot">
+        <div>
+            <h3 style="margin: 0;">CareOn AI Companion</h3>
+            <p style="margin: 0; font-size: 0.8rem; opacity: 0.8;">Online | Ready to help</p>
+        </div>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+        {% for msg in chat_messages %}
+        <div class="message {% if msg.is_bot %}message-bot{% else %}message-user{% endif %}">
+            {{ msg.message }}
+        </div>
+        {% empty %}
+        <div class="message message-bot">
+            Hello! I'm your CareOn companion. How can I help you today?
+        </div>
+        {% endfor %}
+    </div>
+
+    <form class="chat-input-area" id="chat-form">
+        {% csrf_token %}
+        <input type="text" id="user-input" placeholder="Type your message here..." required autocomplete="off">
+        <button type="submit" class="btn btn-send">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </form>
+</div>
+
+<script>
+    const chatForm = document.getElementById('chat-form');
+    const chatMessages = document.getElementById('chat-messages');
+    const userInput = document.getElementById('user-input');
+
+    // Scroll to bottom
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    chatForm.onsubmit = function(e) {
+        e.preventDefault();
+        const text = userInput.value;
+        if(!text) return;
+
+        // Append user message
+        const userDiv = document.createElement('div');
+        userDiv.className = 'message message-user';
+        userDiv.textContent = text;
+        chatMessages.appendChild(userDiv);
+        userInput.value = '';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+        // Send to backend
+        const formData = new FormData();
+        formData.append('message', text);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        fetch("{% url 'get_bot_response' %}", {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === 'success') {
+                const botDiv = document.createElement('div');
+                botDiv.className = 'message message-bot';
+                botDiv.textContent = data.response;
+                chatMessages.appendChild(botDiv);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        });
+    };
+</script>
+{% endblock %}

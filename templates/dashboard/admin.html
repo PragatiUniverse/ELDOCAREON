@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - CareOn{% endblock %}
+
+{% block content %}
+<div class="dashboard-header" style="margin-bottom: 30px;">
+    <h1 style="color: var(--primary); font-weight: 800;">System Overview</h1>
+    <p style="color: #666;">Real-time analytics and management for the CareOn ecosystem.</p>
+</div>
+
+<div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px;">
+    <div class="card" style="border-left: 5px solid #4caf50;">
+        <h4 style="color: #4caf50;"><i class="fas fa-users"></i> Total Eldos</h4>
+        <h2 style="font-size: 2.5rem; margin: 10px 0;">{{ total_eldos }}</h2>
+    </div>
+    <div class="card" style="border-left: 5px solid #2196f3;">
+        <h4 style="color: #2196f3;"><i class="fas fa-user-nurse"></i> Total Caretakers</h4>
+        <h2 style="font-size: 2.5rem; margin: 10px 0;">{{ total_caretakers }}</h2>
+    </div>
+    <div class="card" style="border-left: 5px solid #ff5252;">
+        <h4 style="color: #ff5252;"><i class="fas fa-exclamation-triangle"></i> Active Alerts</h4>
+        <h2 style="font-size: 2.5rem; margin: 10px 0;">{{ active_alerts }}</h2>
+    </div>
+    <div class="card" style="border-left: 5px solid var(--secondary);">
+        <h4 style="color: var(--primary);"><i class="fas fa-calendar-check"></i> Total Appointments</h4>
+        <h2 style="font-size: 2.5rem; margin: 10px 0;">{{ total_appointments }}</h2>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 30px;">
+    <div class="card">
+        <h3><i class="fas fa-chart-line"></i> Recent System Activity</h3>
+        <hr style="opacity: 0.1; margin: 15px 0;">
+        <div style="padding: 20px; text-align: center; color: #999;">
+            <i class="fas fa-database" style="font-size: 3rem; margin-bottom: 15px; opacity: 0.3;"></i>
+            <p>Live activity monitoring is active. All systems nominal.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-tools"></i> Quick Actions</h3>
+        <hr style="opacity: 0.1; margin: 15px 0;">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            <a href="/admin/core/customuser/add/" class="btn btn-primary" style="text-align: center; text-decoration: none;">
+                <i class="fas fa-user-plus"></i> Add New User
+            </a>
+            <a href="/admin/appointments/doctor/add/" class="btn btn-secondary" style="text-align: center; text-decoration: none;">
+                <i class="fas fa-stethoscope"></i> Register Doctor
+            </a>
+            <a href="/admin/" class="btn" style="text-align: center; text-decoration: none; background: #eee; color: #333;">
+                <i class="fas fa-cog"></i> Django Admin (Internal)
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

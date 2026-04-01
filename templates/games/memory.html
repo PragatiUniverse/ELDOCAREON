@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}Memory Match - CareOn Games{% endblock %}
+
+{% block extra_css %}
+<style>
+    .game-board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+        max-width: 800px;
+        margin: 40px auto;
+    }
+
+    .memory-card {
+        height: 180px;
+        background-color: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        cursor: pointer;
+        perspective: 1000px;
+        transition: transform 0.3s;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 3rem;
+        user-select: none;
+    }
+
+    .memory-card.flipped {
+        background-color: var(--secondary);
+        color: var(--primary);
+    }
+
+    .memory-card.matched {
+        background-color: #4caf50;
+        color: white;
+        cursor: default;
+        animation: vanish 0.5s forwards;
+    }
+
+    .game-stats {
+        text-align: center;
+        background: white;
+        padding: 20px;
+        border-radius: 20px;
+        margin-bottom: 20px;
+    }
+
+    @keyframes vanish {
+        100% { opacity: 0.8; transform: scale(0.9); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-stats">
+    <h2>Memory Match</h2>
+    <p>Find all the matching pairs! Moves: <span id="move-count">0</span> | Matches: <span id="match-count">0</span>/6</p>
+</div>
+
+<div class="game-board" id="game-board">
+    <!-- Cards will be injected by JS -->
+</div>
+
+<div id="win-modal" style="display:none; text-align:center; padding: 40px;" class="card">
+    <h1 style="color: #4caf50;">Great Job!</h1>
+    <p>You found all matches in <span id="final-moves"></span> moves!</p>
+    <button onclick="location.reload()" class="btn btn-primary" style="margin-top:20px;">Play Again</button>
+</div>
+
+<script>
+    const icons = ['🍎', '🍌', '🍒', '🍇', '🍉', '🍍'];
+    let cards = [...icons, ...icons];
+    let moves = 0;
+    let matches = 0;
+    let flippedCards = [];
+
+    // Shuffle
+    cards.sort(() => Math.random() - 0.5);
+
+    const board = document.getElementById('game-board');
+    cards.forEach((icon, index) => {
+        const card = document.createElement('div');
+        card.className = 'memory-card';
+        card.dataset.icon = icon;
+        card.dataset.id = index;
+        card.innerHTML = '?';
+        card.onclick = () => flipCard(card);
+        board.appendChild(card);
+    });
+
+    function flipCard(card) {
+        if (flippedCards.length < 2 && !card.classList.contains('flipped') && !card.classList.contains('matched')) {
+            card.innerHTML = card.dataset.icon;
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                document.getElementById('move-count').innerText = moves;
+                checkMatch();
+            }
+        }
+    }
+
+    function checkMatch() {
+        const [c1, c2] = flippedCards;
+        if (c1.dataset.icon === c2.dataset.icon) {
+            c1.classList.add('matched');
+            c2.classList.add('matched');
+            matches++;
+            document.getElementById('match-count').innerText = matches;
+            flippedCards = [];
+            if (matches === 6) { endGame(); }
+        } else {
+            setTimeout(() => {
+                c1.classList.remove('flipped');
+                c2.classList.remove('flipped');
+                c1.innerHTML = '?';
+                c2.innerHTML = '?';
+                flippedCards = [];
+            }, 1000);
+        }
+    }
+
+    function endGame() {
+        document.getElementById('game-board').style.display = 'none';
+        document.getElementById('win-modal').style.display = 'block';
+        document.getElementById('final-moves').innerText = moves;
+
+        // Record score
+        const formData = new FormData();
+        formData.append('game_type', 'memory');
+        formData.append('score', moves);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        fetch("{% url 'record_score' %}", {
+            method: 'POST',
+            body: formData
+        });
+    }
+</script>
+{% endblock %}

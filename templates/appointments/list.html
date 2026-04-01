@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}My Appointments - CareOn{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+        <h2 style="color: var(--primary)"><i class="fas fa-calendar-alt"></i> My Appointments</h2>
+        <button class="btn btn-primary" onclick="showBookingForm()"><i class="fas fa-plus"></i> Book New</button>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Doctor</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appt in appointments %}
+                <tr>
+                    <td><strong>{{ appt.doctor_name }}</strong></td>
+                    <td>{{ appt.date }}</td>
+                    <td>{{ appt.time }}</td>
+                    <td>
+                        <span class="status-badge" style="background:#e3f2fd; color:#1976d2;">
+                            {{ appt.get_appointment_type_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="status-badge {% if appt.status == 'scheduled' %}badge-success{% else %}badge-warning{% endif %}">
+                            {{ appt.status|title }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if appt.appointment_type == 'video-call' %}
+                        <a href="{% url 'video_call_room' appt.meeting_id %}" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.8rem;">JOIN CALL</a>
+                        {% else %}
+                        <span style="color:#777; font-size:0.8rem;">In-Person Visit</span>
+                        {% endif %}
+                    </td>
+                </tr>
+{% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 40px; color: #777;">No appointments scheduled.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="booking-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:40px; border-radius:25px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index:10001; width:400px;">
+    <h3>Book Appointment</h3>
+    <form id="booking-form" style="margin-top:20px;">
+        {% csrf_token %}
+        <div class="form-group" style="margin-bottom:15px;">
+            <label>Select Doctor</label>
+            <select name="doctor_id" id="doctor_id" required style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+                <option value="">-- Choose a Doctor --</option>
+                {% for doc in doctors %}
+                <option value="{{ doc.id }}">Dr. {{ doc.name }} ({{ doc.specialization }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group" style="margin-bottom:15px;">
+            <label>Date</label>
+            <input type="date" name="date" id="date" required style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+        </div>
+        <div class="form-group" style="margin-bottom:15px;">
+            <label>Time</label>
+            <input type="time" name="time" id="time" required style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+            <label>Visit Type</label>
+            <select name="appointment_type" id="appointment_type" required style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+                <option value="in-person">In-Person Office Visit</option>
+                <option value="video-call">Virtual Video Consultation</option>
+            </select>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">Confirm</button>
+            <button type="button" class="btn" onclick="hideBookingForm()" style="flex:1; background:#eee;">Cancel</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function showBookingForm() { document.getElementById('booking-modal').style.display = 'block'; }
+    function hideBookingForm() { document.getElementById('booking-modal').style.display = 'none'; }
+
+    document.getElementById('booking-form').onsubmit = function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch("{% url 'book_appointment' %}", {
+            method: 'POST',
+            body: formData
+        }).then(res => res.json())
+        .then(data => {
+            if(data.status === 'success') {
+                location.reload();
+            } else if(data.status === 'conflict') {
+                alert(data.message);
+            } else {
+                alert("An error occurred. Please try again.");
+            }
+        });
+    };
+</script>
+{% endblock %}

@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+
+{% block title %}Puzzle Station - CareOn Games{% endblock %}
+
+{% block extra_css %}
+<style>
+    .puzzle-board {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        width: 300px;
+        height: 300px;
+        margin: 40px auto;
+        background: #ddd;
+        border: 10px solid var(--primary);
+        border-radius: 15px;
+    }
+
+    .puzzle-piece {
+        width: 100px;
+        height: 100px;
+        background: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2rem;
+        font-weight: 700;
+        cursor: pointer;
+        border-radius: 5px;
+    }
+
+    .puzzle-empty {
+        background: none;
+        cursor: default;
+    }
+
+    .game-stats {
+        text-align: center;
+        background: white;
+        padding: 20px;
+        border-radius: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="game-stats">
+    <h2>Puzzle Solve</h2>
+    <p>Slide the tiles to arrange them from 1 to 8! Moves: <span id="move-count">0</span></p>
+</div>
+
+<div class="puzzle-board" id="puzzle-board"></div>
+
+<div id="win-modal" style="display:none; text-align:center; padding: 40px;" class="card">
+    <h1 style="color: #4caf50;">Well Done!</h1>
+    <p>You solved the puzzle in <span id="final-moves"></span> moves!</p>
+    <button onclick="location.reload()" class="btn btn-primary" style="margin-top:20px;">Play Again</button>
+</div>
+
+<script>
+    let tiles = [1, 2, 3, 4, 5, 6, 7, 8, null];
+    let moves = 0;
+
+    // Shuffle
+    tiles.sort(() => Math.random() - 0.5);
+
+    const board = document.getElementById('puzzle-board');
+
+    function renderBoard() {
+        board.innerHTML = '';
+        tiles.forEach((tile, index) => {
+            const piece = document.createElement('div');
+            piece.className = tile === null ? 'puzzle-piece puzzle-empty' : 'puzzle-piece';
+            piece.innerHTML = tile || '';
+            piece.onclick = () => moveTile(index);
+            board.appendChild(piece);
+        });
+    }
+
+    function moveTile(index) {
+        const emptyIndex = tiles.indexOf(null);
+        const adjacent = [index - 1, index + 1, index - 3, index + 3];
+
+        if (adjacent.includes(emptyIndex)) {
+            // Check rows
+            if ((index % 3 === 0 && emptyIndex === index - 1) || (index % 3 === 2 && emptyIndex === index + 1)) {
+                // Invalid move
+            } else {
+                [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
+                moves++;
+                document.getElementById('move-count').innerText = moves;
+                renderBoard();
+                checkWin();
+            }
+        }
+    }
+
+    function checkWin() {
+        const winningState = [1, 2, 3, 4, 5, 6, 7, 8, null];
+        if (JSON.stringify(tiles) === JSON.stringify(winningState)) {
+            document.getElementById('puzzle-board').style.display = 'none';
+            document.getElementById('win-modal').style.display = 'block';
+            document.getElementById('final-moves').innerText = moves;
+
+            // Record score
+            const formData = new FormData();
+            formData.append('game_type', 'puzzle');
+            formData.append('score', moves);
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            fetch("{% url 'record_score' %}", {
+                method: 'POST',
+                body: formData
+            });
+        }
+    }
+
+    renderBoard();
+</script>
+{% endblock %}

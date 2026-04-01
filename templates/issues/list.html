@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Report an Issue - CareOn{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+        <h2 style="color: var(--primary)"><i class="fas fa-exclamation-circle"></i> Support & Issues</h2>
+        <button class="btn btn-primary" onclick="showIssueForm()"><i class="fas fa-plus"></i> Report New Issue</button>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Reported On</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for issue in issues %}
+                <tr>
+                    <td><strong>{{ issue.title }}</strong><br><small style="color:#777;">{{ issue.description|truncatewords:10 }}</small></td>
+                    <td>
+                        <span class="status-badge {% if issue.status == 'resolved' %}badge-success{% else %}badge-warning{% endif %}">
+                            {{ issue.status|title }}
+                        </span>
+                    </td>
+                    <td>{{ issue.created_at|date:"M d, Y H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" style="text-align: center; padding: 40px; color: #777;">No issues reported.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="issue-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:white; padding:40px; border-radius:25px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); z-index:10001; width:500px;">
+    <h3>Report New Issue</h3>
+    <p style="color:#777; margin-bottom:20px;">Describe the problem you're having, and a caretaker will help you soon.</p>
+    <form id="issue-form">
+        {% csrf_token %}
+        <div class="form-group" style="margin-bottom:15px;">
+            <label>Title</label>
+            <input type="text" name="title" id="title" required placeholder="e.g., Shower is slippery" style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;">
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+            <label>Description</label>
+            <textarea name="description" id="description" required rows="4" placeholder="Tell us more about what happened..." style="width:100%; padding:10px; border-radius:10px; border:1px solid #ccc;"></textarea>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">Submit Report</button>
+            <button type="button" class="btn" onclick="hideIssueForm()" style="flex:1; background:#eee;">Cancel</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    function showIssueForm() { document.getElementById('issue-modal').style.display = 'block'; }
+    function hideIssueForm() { document.getElementById('issue-modal').style.display = 'none'; }
+
+    document.getElementById('issue-form').onsubmit = function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch("{% url 'submit_issue' %}", {
+            method: 'POST',
+            body: formData
+        }).then(res => res.json())
+        .then(data => {
+            if(data.status === 'success') {
+                location.reload();
+            }
+        });
+    };
+</script>
+{% endblock %}
