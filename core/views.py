@@ -22,6 +22,8 @@ def login_view(request):
                 return redirect('admin_dashboard')
             elif user.role == 'caretaker':
                 return redirect('caretaker_dashboard')
+            elif user.role == 'doctor':
+                return redirect('doctor_dashboard')
             else:
                 return redirect('eldo_dashboard')
         else:
@@ -40,5 +42,7 @@ def dashboard_home(request):
         return redirect('admin_dashboard')
     elif request.user.role == 'caretaker':
         return redirect('caretaker_dashboard')
+    elif request.user.role == 'doctor':
+        return redirect('doctor_dashboard')
     else:
         return redirect('eldo_dashboard')

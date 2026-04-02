@@ -6,9 +6,12 @@ from appointments.models import Appointment
 from issues.models import IssueReport
 from emergency.models import EmergencyAlert
 from ml_engine.engine import analyze_user_health
+from django.db.models import Q
 
 @login_required
 def caretaker_dashboard(request):
+    if request.user.role == 'doctor':
+        return redirect('doctor_dashboard')
     if request.user.role != 'caretaker' and not request.user.is_superuser:
         return redirect('eldo_dashboard')
     
@@ -46,6 +49,8 @@ def admin_dashboard(request):
 
 @login_required
 def eldo_dashboard(request):
+    if request.user.role == 'doctor':
+        return redirect('doctor_dashboard')
     if request.user.role != 'eldouser' and not request.user.is_superuser:
         return redirect('caretaker_dashboard')
     
@@ -57,3 +62,29 @@ def eldo_dashboard(request):
         'appointments': appointments,
     }
     return render(request, 'dashboard/eldo.html', context)
+
+@login_required
+def doctor_dashboard(request):
+    if request.user.role != 'doctor' and not request.user.is_superuser:
+        return redirect('eldo_dashboard')
+    
+    # Get doctor's appointments - try to match by doctor name or by linked doctor
+    doctor_name = request.user.get_full_name() or request.user.username
+    appointments = Appointment.objects.filter(
+        Q(doctor_name=doctor_name) | Q(doctor__name=doctor_name),
+        status='scheduled'
+    ).order_by('date', 'time').distinct()
+    
+    completed_appointments = Appointment.objects.filter(
+        Q(doctor_name=doctor_name) | Q(doctor__name=doctor_name),
+        status='completed'
+    ).count()
+    
+    total_patients = CustomUser.objects.filter(role='eldouser').count()
+    
+    context = {
+        'appointments': appointments,
+        'completed_appointments': completed_appointments,
+        'total_patients': total_patients,
+    }
+    return render(request, 'dashboard/doctor.html', context)

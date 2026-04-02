@@ -6,6 +6,7 @@ class CustomUser(AbstractUser):
         ('admin', 'Admin'),
         ('caretaker', 'Caretaker'),
         ('eldouser', 'Eldo User'),
+        ('doctor', 'Doctor'),
     )
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='eldouser')
     phone = models.CharField(max_length=15, blank=True, null=True)

@@ -38,8 +38,10 @@
                         </span>
                     </td>
                     <td>
-                        {% if appt.appointment_type == 'video-call' %}
+                        {% if appt.appointment_type == 'video-call' and appt.meeting_id %}
                         <a href="{% url 'video_call_room' appt.meeting_id %}" class="btn btn-primary" style="padding: 5px 12px; font-size: 0.8rem;">JOIN CALL</a>
+                        {% elif appt.appointment_type == 'video-call' %}
+                        <span style="color:#999; font-size:0.8rem;">Video Call Pending</span>
                         {% else %}
                         <span style="color:#777; font-size:0.8rem;">In-Person Visit</span>
                         {% endif %}

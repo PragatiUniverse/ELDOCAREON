@@ -70,6 +70,7 @@
         border-top: 1px solid #eee;
         display: flex;
         gap: 15px;
+        align-items: center;
     }
 
     .chat-input-area input {
@@ -96,6 +97,34 @@
         justify-content: center;
         align-items: center;
         font-size: 1.2rem;
+        border: none;
+        cursor: pointer;
+    }
+
+    .btn-voice {
+        background: #4caf50;
+        color: white;
+        width: 50px;
+        height: 50px;
+        border-radius: 15px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 1.2rem;
+        border: none;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    .btn-voice.listening {
+        background: #f44336;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
     }
 </style>
 {% endblock %}
@@ -125,6 +154,9 @@
     <form class="chat-input-area" id="chat-form">
         {% csrf_token %}
         <input type="text" id="user-input" placeholder="Type your message here..." required autocomplete="off">
+        <button type="button" class="btn btn-voice" id="voice-btn" title="Voice Input">
+            <i class="fas fa-microphone"></i>
+        </button>
         <button type="submit" class="btn btn-send">
             <i class="fas fa-paper-plane"></i>
         </button>
@@ -135,6 +167,80 @@
     const chatForm = document.getElementById('chat-form');
     const chatMessages = document.getElementById('chat-messages');
     const userInput = document.getElementById('user-input');
+    const voiceBtn = document.getElementById('voice-btn');
+
+    let recognition = null;
+    let isListening = false;
+
+    // Initialize speech recognition
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = 'en-US';
+
+        recognition.onstart = function() {
+            isListening = true;
+            voiceBtn.classList.add('listening');
+            voiceBtn.innerHTML = '<i class="fas fa-stop"></i>';
+            userInput.placeholder = 'Listening...';
+        };
+
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            userInput.value = transcript;
+            stopListening();
+        };
+
+        recognition.onerror = function(event) {
+            console.error('Speech recognition error:', event.error);
+            stopListening();
+        };
+
+        recognition.onend = function() {
+            stopListening();
+        };
+    } else {
+        voiceBtn.style.display = 'none';
+    }
+
+    function stopListening() {
+        isListening = false;
+        voiceBtn.classList.remove('listening');
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+        userInput.placeholder = 'Type your message here...';
+        if (recognition && recognition.continuous) {
+            recognition.stop();
+        }
+    }
+
+    function speakText(text) {
+        if ('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            utterance.volume = 0.8;
+            
+            // Try to use a female voice if available
+            const voices = speechSynthesis.getVoices();
+            const femaleVoice = voices.find(voice => voice.name.toLowerCase().includes('female') || voice.name.toLowerCase().includes('zira') || voice.name.toLowerCase().includes('samantha'));
+            if (femaleVoice) {
+                utterance.voice = femaleVoice;
+            }
+            
+            speechSynthesis.speak(utterance);
+        }
+    }
+
+    // Voice button click
+    voiceBtn.onclick = function() {
+        if (isListening) {
+            stopListening();
+        } else if (recognition) {
+            recognition.start();
+        }
+    };
 
     // Scroll to bottom
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -155,11 +261,15 @@
         // Send to backend
         const formData = new FormData();
         formData.append('message', text);
-        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        formData.append('csrfmiddlewaretoken', csrfToken);
 
         fetch("{% url 'get_bot_response' %}", {
             method: 'POST',
-            body: formData
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrfToken
+            }
         })
         .then(res => res.json())
         .then(data => {
@@ -169,6 +279,9 @@
                 botDiv.textContent = data.response;
                 chatMessages.appendChild(botDiv);
                 chatMessages.scrollTop = chatMessages.scrollHeight;
+                
+                // Speak the bot response
+                speakText(data.response);
             }
         });
     };
